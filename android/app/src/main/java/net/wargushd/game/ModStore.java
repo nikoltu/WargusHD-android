@@ -45,7 +45,7 @@ final class ModStore {
 
     /** What a package may need of this version. */
     private static final List<String> CAPABILITIES = Arrays.asList("mod-path", "voice-override", "language", "briefing-text",
-        "unit-voices", "computer-players", "lan-gameplay");
+        "unit-voices", "computer-players", "lan-gameplay", "qol-autocast");
 
     /** File name endings a data package may not hold: scripts and programs of any kind. */
     private static final String[] PROGRAM_ENDINGS = { ".lua", ".luac", ".so", ".dex", ".jar", ".apk", ".class",
@@ -112,8 +112,14 @@ final class ModStore {
             mod.version = json.optString("version", "");
             mod.gameplay = json.optBoolean("gameplay", true);
             final JSONObject scope = json.optJSONObject("scope");
-            // Owner decision 79: a gameplay mod is never used in the campaign.
-            mod.inCampaign = !mod.gameplay && scope != null && scope.optBoolean("campaign", false);
+            // Owner decision 79: a gameplay mod is never used in the campaign. Owner decision 103: the
+            // QoL autocast ("qol-autocast") is the one exception, when the package asks for it.
+            final JSONArray needs = json.optJSONArray("requires");
+            boolean qolAutoCast = false;
+            for (int i = 0; needs != null && i < needs.length(); ++i) {
+                qolAutoCast |= "qol-autocast".equals(needs.optString(i));
+            }
+            mod.inCampaign = (!mod.gameplay || qolAutoCast) && scope != null && scope.optBoolean("campaign", false);
             mod.inCustom = scope == null || scope.optBoolean("custom", true);
             mod.inLan = scope != null && scope.optBoolean("lan", false);
             final JSONArray kinds = json.optJSONArray("kinds");

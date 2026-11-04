@@ -52,6 +52,8 @@
 #include "actions.h"
 #include "commands.h"
 #include "map.h"
+#include "player.h"
+#include "qol_autocast.h"
 #include "sound.h"
 #include "unit.h"
 #include "unit_find.h"
@@ -128,7 +130,10 @@ static bool PassCondition(const CUnit &caster, const SpellType &spell, const CUn
 	if (!condition) { // no condition, pass.
 		return true;
 	}
-	for (unsigned int i = 0; i < UnitTypeVar.GetNumberVariable(); i++) { // for custom variables
+	// SPELL-VAR-BOUNDS: the condition has the variables defined when the spell was parsed; a variable
+	// defined later (units.lua) is not checked. Reading past the end made Healing fail at random.
+	const size_t variableCount = std::min<size_t>(UnitTypeVar.GetNumberVariable(), condition->Variable.size());
+	for (size_t i = 0; i < variableCount; i++) { // for custom variables
 		if (!condition->Variable[i].Check) {
 			continue;
 		}
@@ -315,8 +320,18 @@ static std::optional<std::pair<CUnit*, Vec2i>> SelectTargetUnitsOfAutoCast(CUnit
 		return true;
 	});
 
+	// QOL-AUTOCAST: a person's autocast (QoL mod only) has two extra target rules (U1 F1, F2)
+	const QolAutoCastSpell *qol =
+		caster.Player->Type == PlayerTypes::PlayerPerson ? QolAutoCastFind(spell.Ident) : nullptr;
+	if (qol != nullptr && qol->AlliesOnly) {
+		ranges::erase_if(table, [&](const CUnit *unit) {
+			return unit->Player != caster.Player && !caster.IsAllied(*unit);
+		});
+	}
+	const ECondition combat = (qol != nullptr && qol->CombatOnly) ? ECondition::ShouldBeTrue : autocast->Combat;
+
 	// Check generic conditions. FIXME: a better way to do this?
-	if (autocast->Combat != ECondition::Ignore) {
+	if (combat != ECondition::Ignore) {
 		// Check each unit if it is hostile.
 		const bool inCombat =
 			ranges::find_if(table,
@@ -328,7 +343,7 @@ static std::optional<std::pair<CUnit*, Vec2i>> SelectTargetUnitsOfAutoCast(CUnit
 			                            || CanTarget(*target->Type, *caster.Type));
 							})
 			!= table.end();
-		if ((autocast->Combat == ECondition::ShouldBeTrue) ^ (inCombat)) {
+		if ((combat == ECondition::ShouldBeTrue) ^ (inCombat)) {
 			return std::nullopt;
 		}
 	}
@@ -516,6 +531,10 @@ bool AutoCastSpell(CUnit &caster, const SpellType &spell)
 		    && caster.SpellCoolDownTimers[spell.Slot])) {
 		return false;
 	}
+	// QOL-AUTOCAST: the autocast cooldown binds autocast only (owner decision 102.3)
+	if (spell.Slot < caster.AutoCastCoolDownTimers.size() && caster.AutoCastCoolDownTimers[spell.Slot]) {
+		return false;
+	}
 	auto target = SelectTargetUnitsOfAutoCast(caster, spell);
 	if (target == std::nullopt) {
 		return false;
@@ -548,6 +567,9 @@ bool AutoCastSpell(CUnit &caster, const SpellType &spell)
 		}
 		// Must move before?
 		CommandSpellCast(caster, targetPos, targetUnit, spell, EFlushMode::On, true);
+		if (caster.Player->Type == PlayerTypes::PlayerPerson && spell.Slot < caster.AutoCastCoolDownTimers.size()) {
+			caster.AutoCastCoolDownTimers[spell.Slot] = QolAutoCastCoolDown(spell);
+		}
 		if (savedOrder != nullptr) {
 			caster.SavedOrder = std::move(savedOrder);
 		}

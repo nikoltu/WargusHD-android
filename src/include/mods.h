@@ -48,6 +48,8 @@ extern fs::path ModsRoot();
 extern void ModsSetRoot(const fs::path &root);
 /// Replace the set of enabled mods; an id that is not a mod directory is left out
 extern void ModsSetEnabled(const std::vector<std::string> &ids);
+/// True when an enabled mod switches on this engine feature (defs/features.json)
+extern bool ModsFeature(std::string_view name);
 /// The ids of the enabled mods, in the order given
 extern const std::vector<std::string> &ModsEnabled();
 /// The file a "mods/<id>/..." name stands for; an empty path if it is not inside an enabled mod

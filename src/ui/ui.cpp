@@ -51,6 +51,7 @@
 #include "menus.h"
 #include "minimap.h"
 #include "player.h"
+#include "qol_autocast.h"
 #include "network.h"
 #include "title.h"
 #include "ui/contenttype.h"
@@ -991,6 +992,8 @@ static void DrawClassicHudWidgets(const hdatlas::ClassicScreen &box, const std::
 				SDL_SetRenderDrawBlendMode(TheRenderer, oldMode);
 				SDL_SetRenderDrawColor(TheRenderer, oldR, oldG, oldB, oldA);
 			}
+			// QOL-AUTOCAST: the same look as on the Remastered card (QoL mod only)
+			QolDrawButtonOverlay(i, ClassicScreenRect(box, cell));
 		}
 	}
 }

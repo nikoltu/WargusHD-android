@@ -266,6 +266,8 @@ public:
 	void Update();
 	void DoClicked(int button);
 	bool DoKey(int key);
+	/// QOL-AUTOCAST: toggle autocast of a spell button for the selected holders; false if it may not
+	bool ToggleAutoCast(int button);
 
 private:
 	void DoClicked_SelectTarget(int button);
@@ -519,6 +521,8 @@ public:
 };
 
 extern std::vector<ButtonAction> CurrentButtons;  /// Current Selected Buttons
+/// QOL-AUTOCAST: may this command button toggle autocast (QoL mod on, one of its spells, a holder selected)?
+extern bool QolIsAutoCastButton(int button);
 
 /*----------------------------------------------------------------------------
 --  Variables

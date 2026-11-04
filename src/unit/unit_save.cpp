@@ -33,6 +33,7 @@
 --  Includes
 ----------------------------------------------------------------------------*/
 
+#include <algorithm>
 #include <sstream>
 #include <iomanip>
 #include <set>
@@ -383,6 +384,17 @@ void SaveUnit(const CUnit &unit, CFile &file)
 		file.printf(",\n  \"spell-cooldown\", {");
 		const char *sep = "";
 		for (int timer : unit.SpellCoolDownTimers) {
+			file.printf("%s%d", sep, timer);
+			sep = ", ";
+		}
+		file.printf("}");
+	}
+	// QOL-AUTOCAST: written only while a timer runs, so a save without the QoL mod is unchanged
+	if (std::any_of(unit.AutoCastCoolDownTimers.begin(), unit.AutoCastCoolDownTimers.end(),
+	                [](int timer) { return timer != 0; })) {
+		file.printf(",\n  \"autocast-cooldown\", {");
+		const char *sep = "";
+		for (int timer : unit.AutoCastCoolDownTimers) {
 			file.printf("%s%d", sep, timer);
 			sep = ", ";
 		}

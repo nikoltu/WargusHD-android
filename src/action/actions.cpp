@@ -357,6 +357,11 @@ static void HandleBuffsEachCycle(CUnit &unit)
 				--timer;
 			}
 		}
+		for (auto &timer : unit.AutoCastCoolDownTimers) { // QOL-AUTOCAST
+			if (timer > 0) {
+				--timer;
+			}
+		}
 	}
 
 	// FLAMESHIELD_INDEX: the original's per-unit Flame Shield word [unit+0x4E], counted down by 1 for

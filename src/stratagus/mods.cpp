@@ -40,6 +40,9 @@ static fs::path RootOverride;
 /// replaces (each one present in its sounds/units/ and not empty)
 static std::vector<std::pair<std::string, std::vector<std::string>>> UnitSounds;
 
+/// What the enabled mods switch on in the engine: defs/features.json members set to true
+static std::vector<std::string> Features;
+
 /// A definition file larger than this is not read
 constexpr long ModsJsonLimit = 1024 * 1024;
 
@@ -130,10 +133,27 @@ static void ReadUnitSounds(const std::string &id)
 	}
 }
 
+/// Read what an enabled mod switches on: defs/features.json, an object whose members set to true
+/// name engine features (QOL-AUTOCAST: "autocast")
+static void ReadFeatures(const std::string &id)
+{
+	content::JsonValue defs;
+	if (!ModsReadJson("mods/" + id + "/defs/features.json", defs) || !defs.isObject()) {
+		return;
+	}
+	for (const auto &[name, value] : *defs.object) {
+		if (value.isBool() && value.boolean
+		    && std::find(Features.begin(), Features.end(), name) == Features.end()) {
+			Features.push_back(name);
+		}
+	}
+}
+
 void ModsSetEnabled(const std::vector<std::string> &ids)
 {
 	EnabledMods.clear();
 	UnitSounds.clear();
+	Features.clear();
 	const fs::path root = ModsRoot();
 	for (const std::string &id : ids) {
 		std::error_code ec;
@@ -143,7 +163,13 @@ void ModsSetEnabled(const std::vector<std::string> &ids)
 	}
 	for (const std::string &id : EnabledMods) {
 		ReadUnitSounds(id);
+		ReadFeatures(id);
 	}
+}
+
+bool ModsFeature(std::string_view name)
+{
+	return std::find(Features.begin(), Features.end(), name) != Features.end();
 }
 
 const std::vector<std::string> &ModsEnabled()

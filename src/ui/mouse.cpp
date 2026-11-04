@@ -2110,6 +2110,13 @@ static void UIHandleButtonDown_OnMinimap(unsigned button)
 
 static void UIHandleButtonDown_OnButton(unsigned button)
 {
+	// QOL-AUTOCAST: a right click on a QoL spell button switches its autocast (WC3 rule; QoL mod only)
+	if ((MouseButtons & RightButton) && ButtonAreaUnderCursor == ButtonArea::Button
+	    && !GameObserve && !GamePaused && !GameEstablishing
+	    && UI.ButtonPanel.ToggleAutoCast(ButtonUnderCursor)) {
+		PlayGameSound(GameSounds.Click.Sound.get(), MaxSampleVolume);
+		return;
+	}
 	// clicked on info panel - selection shown
 	if (Selected.size() > 1 && ButtonAreaUnderCursor == ButtonArea::Selected) {
 		PlayGameSound(GameSounds.Click.Sound.get(), MaxSampleVolume);

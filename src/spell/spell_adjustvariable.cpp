@@ -121,7 +121,9 @@ int Spell_AdjustVariable::Cast(CUnit &caster,
                                CUnit *&target,
                                const Vec2i & /*goalPos*/) /* override */
 {
-	for (unsigned int i = 0; i < UnitTypeVar.GetNumberVariable(); ++i) {
+	// SPELL-VAR-BOUNDS: Var has the variables defined when the spell was parsed; units.lua defines more
+	// later, which this spell leaves alone.
+	for (size_t i = 0; i < std::min<size_t>(UnitTypeVar.GetNumberVariable(), this->Var.size()); ++i) {
 		CUnit *unit = (this->Var[i].TargetIsCaster) ? &caster : target;
 
 		if (!unit) {

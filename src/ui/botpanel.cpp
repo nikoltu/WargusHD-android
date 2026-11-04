@@ -46,6 +46,7 @@
 #include "interface.h"
 #include "map.h"
 #include "player.h"
+#include "qol_autocast.h"
 #include "settings.h"
 #include "sound.h"
 #include "spells.h"
@@ -59,6 +60,9 @@
 #include "wc2ai.h"
 #include "../video/hd_classic_hud.h"
 
+#include <SDL.h>
+
+#include <algorithm>
 #include <cctype>
 #include <guisan/key.hpp>
 #include <guisan/sdl/sdlinput.hpp>
@@ -289,17 +293,19 @@ static int GetButtonStatus(const ButtonAction &button, int UnderCursor)
 		case ButtonCmd::SpellCast:
 			// FIXME : and IconSelected ?
 
-			// Autocast (never for a person's units, DECODE_B11_ROUND2 4)
+			// Autocast (never for a person's units, DECODE_B11_ROUND2 4, unless the QoL mod allows the spell)
 			if (ranges::all_of(Selected, [&](const CUnit *unit) {
-					if (!wc2ai::UnitMayAutoCast(unit->Player->Type == PlayerTypes::PlayerPerson)) {
-						return false;
-					}
 					if (button.Value < 0 || static_cast<size_t>(button.Value) >= unit->AutoCastSpell.size()) {
 						WarnInvalidButtonSpell(*unit, button.Value, "autocast status", unit->AutoCastSpell.size());
 						return false;
 					}
+					if (static_cast<size_t>(button.Value) >= SpellTypeTable.size()
+					    || !QolMayAutoCast(unit->Player->Type == PlayerTypes::PlayerPerson, *SpellTypeTable[button.Value])) {
+						return false;
+					}
 					return static_cast<bool>(unit->AutoCastSpell[button.Value]);
-				})) {
+				})
+			    && !QolAutoCastOn()) { // QOL-AUTOCAST: the QoL look replaces the border
 				res |= IconAutoCast;
 			}
 			break;
@@ -646,6 +652,9 @@ void CButtonPanel::Draw()
 											   GetButtonStatus(buttons[i], ButtonUnderCursor),
 											   pos, text, GameSettings.Presets[player].PlayerColor);
 		}
+		// QOL-AUTOCAST: frame, sparks, cooldown sector and hold ring (QoL mod only)
+		const ButtonStyle &qolCell = *UI.ButtonPanel.Buttons[i].Style;
+		QolDrawButtonOverlay(i, SDL_Rect{pos.x, pos.y, qolCell.Width, qolCell.Height});
 	}
 	//
 	//  Update status line for this button and draw popups
@@ -1035,6 +1044,43 @@ void CButtonPanel::DoClicked_SpellCast(int button)
 	DoClicked_SelectTarget(button);
 }
 
+/**
+**  QOL-AUTOCAST: may this command button toggle autocast? A spell button of one of the QoL spells,
+**  while the QoL mod is on, with an own unit selected that holds the spell.
+*/
+bool QolIsAutoCastButton(int button)
+{
+	if (!QolAutoCastOn() || button < 0 || static_cast<size_t>(button) >= CurrentButtons.size()
+	    || CurrentButtons[button].Action != ButtonCmd::SpellCast || ThisPlayer == nullptr) {
+		return false;
+	}
+	const int spellId = CurrentButtons[button].Value;
+	if (spellId < 0 || static_cast<size_t>(spellId) >= SpellTypeTable.size()
+	    || QolAutoCastFind(SpellTypeTable[spellId]->Ident) == nullptr) {
+		return false;
+	}
+	return QolAutoCastToggleState(Selected, *ThisPlayer, spellId) != -1;
+}
+
+/**
+**  QOL-AUTOCAST: switch autocast of the button's spell for every selected own holder (owner decision
+**  102.6: all take the opposite of the first holder's state). Sent as network commands.
+**
+**  @return true if anything was switched
+*/
+bool CButtonPanel::ToggleAutoCast(int button)
+{
+	if (!QolIsAutoCastButton(button)) {
+		return false;
+	}
+	const int spellId = CurrentButtons[button].Value;
+	const int on = QolAutoCastToggleState(Selected, *ThisPlayer, spellId);
+	for (CUnit *unit : QolAutoCastHolders(Selected, *ThisPlayer, spellId)) {
+		SendCommandAutoSpellCast(*unit, spellId, on);
+	}
+	return true;
+}
+
 void CButtonPanel::DoClicked_Repair(int button)
 {
 	// No Ctrl + click auto-repair toggle: a person's workers repair only on an order, as in the
@@ -1300,3 +1346,91 @@ bool CButtonPanel::DoKey(int key)
 }
 
 //@}
+
+//----------------------------------------------------------------------------
+// QOL-AUTOCAST: the touch hold on a QoL spell button (owner decision 102.9). The touch layer
+// (video/sdl.cpp) measures the hold; here are the button under the finger, the ring drawn while
+// it fills, and the switch when it is full.
+//----------------------------------------------------------------------------
+
+static int QolRingButton = -1;  /// command button the ring is drawn on, -1 for none
+static int QolRingProgress = 0; /// 0..1000
+
+int UiTouchAutoCastButtonAt(const PixelPos &screenPos)
+{
+	if (!QolAutoCastOn()) {
+		return -1;
+	}
+	int button = -1;
+	if (ClassicHudActive()) {
+		const int cell = ClassicCommandCellAt(screenPos.x, screenPos.y);
+		bool allowed = false;
+		bool marked = false;
+		if (cell >= 0 && ClassicCommandButtonShown(cell, allowed, marked) && allowed) {
+			button = cell;
+		}
+	} else {
+		for (size_t i = 0; i < UI.ButtonPanel.Buttons.size() && i < CurrentButtons.size(); ++i) {
+			if (UI.ButtonPanel.Buttons[i].Contains(screenPos) && CurrentButtons[i].Pos != -1) {
+				button = static_cast<int>(i);
+				break;
+			}
+		}
+	}
+	return (button >= 0 && QolIsAutoCastButton(button)) ? button : -1;
+}
+
+void UiTouchAutoCastRing(int button, int progress)
+{
+	QolRingButton = button;
+	QolRingProgress = std::clamp(progress, 0, 1000);
+}
+
+int UiTouchAutoCastRingProgress(int button)
+{
+	return button == QolRingButton ? QolRingProgress : -1;
+}
+
+void UiTouchAutoCastFire(int button)
+{
+	if (GameObserve || GamePaused || GameEstablishing || !UI.ButtonPanel.ToggleAutoCast(button)) {
+		return;
+	}
+	PlayGameSound(GameSounds.Click.Sound.get(), MaxSampleVolume);
+#ifdef __ANDROID__
+	// One short vibration (SDL opens the device's vibrator as haptic 0; VIBRATE is in the manifest).
+	static SDL_Haptic *haptic = nullptr;
+	static bool tried = false;
+	if (!tried) {
+		tried = true;
+		if (SDL_InitSubSystem(SDL_INIT_HAPTIC) == 0 && SDL_NumHaptics() > 0) {
+			haptic = SDL_HapticOpen(0);
+			if (haptic != nullptr && SDL_HapticRumbleInit(haptic) != 0) {
+				SDL_HapticClose(haptic);
+				haptic = nullptr;
+			}
+		}
+	}
+	if (haptic != nullptr) {
+		SDL_HapticRumblePlay(haptic, 0.5f, 40);
+	}
+#endif
+}
+
+void QolDrawButtonOverlay(int button, const SDL_Rect &cell)
+{
+	if (!QolIsAutoCastButton(button)) {
+		return;
+	}
+	const int spellId = CurrentButtons[button].Value;
+	const std::vector<CUnit *> holders = QolAutoCastHolders(Selected, *ThisPlayer, spellId);
+	if (holders.empty()) {
+		return;
+	}
+	// The first holder speaks for the group, as in the toggle (owner decision 102.6).
+	const CUnit &first = *holders.front();
+	const int coolLeft = static_cast<size_t>(spellId) < first.AutoCastCoolDownTimers.size()
+	                     ? first.AutoCastCoolDownTimers[spellId] : 0;
+	QolDrawAutoCastOverlay(cell, first.AutoCastSpell[spellId], coolLeft,
+	                       QolAutoCastCoolDown(*SpellTypeTable[spellId]), UiTouchAutoCastRingProgress(button));
+}

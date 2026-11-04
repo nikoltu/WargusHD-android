@@ -723,6 +723,9 @@ static bool isTextInput(int key) {
 // ---------------------------------------------------------------------------
 static const Uint32 TOUCH_LONGPRESS_MS = 300;   // hold this long -> right click
 static const int    TOUCH_DRAG_PX      = 24;    // drift past this -> drag (left)
+static const Uint32 TOUCH_AUTOCAST_MS  = 800;   // QOL-AUTOCAST 102.9: the hold ring is full
+static int          TouchAutoCastButton = -1;   // QOL-AUTOCAST: the QoL spell button held, -1 for none
+static bool         TouchAutoCastFired  = false; // ... and its full ring has switched autocast
 
 static bool         TouchActive    = false;
 static SDL_FingerID TouchFinger    = 0;
@@ -951,6 +954,10 @@ static void BeginTwoFinger(SDL_FingerID secondId, float f2x, float f2y)
 		                static_cast<int>(Finger1Y + 0.5f));
 	}
 	TouchDragging = false;
+	if (TouchAutoCastButton >= 0) { // QOL-AUTOCAST: no ring through a camera gesture
+		UiTouchAutoCastRing(-1, 0);
+		TouchAutoCastButton = -1;
+	}
 	// The touch routes end with the single-finger gesture: no waypoint, no strip action and
 	// no pair is carried into or out of a camera gesture.
 	TouchChain    = false;
@@ -1087,6 +1094,8 @@ static void HandleFingerEvent(const SDL_Event &event)
 			TouchChain     = false;
 			TouchStripSlot = 0;
 			TouchStripLost = false;
+			TouchAutoCastButton = -1;
+			TouchAutoCastFired  = false;
 			// The moment the finger touched, not the moment this frame got round to it: after a
 			// slow frame the two differ by the frame's length, and a hold would be measured
 			// too long by that much.
@@ -1105,6 +1114,9 @@ static void HandleFingerEvent(const SDL_Event &event)
 					TouchTapValid = false;
 					break;
 				}
+				// QOL-AUTOCAST: a QoL spell button (QoL mod only). The pointer still goes there, so the
+				// tooltip shows at once; a tap stays a tap, a hold fills the ring (PollTouchLongPress).
+				TouchAutoCastButton = UiTouchAutoCastButtonAt(PixelPos(px, py));
 				// TOUCH-R4/R5/R6: soon after a tap on the map view and close to it.
 				TouchPair = TouchTapValid
 				            && TouchDownTicks - TouchTapTicks <= static_cast<Uint32>(DoubleClickDelay)
@@ -1155,6 +1167,12 @@ static void HandleFingerEvent(const SDL_Event &event)
 					UiTouchGroupPress(0);
 				}
 				break;
+			}
+			if (TouchAutoCastButton >= 0
+				&& (std::abs(px - TouchDownX) > TOUCH_DRAG_PX || std::abs(py - TouchDownY) > TOUCH_DRAG_PX)) {
+				// QOL-AUTOCAST: the finger slid off - the ring is dropped, nothing is switched
+				UiTouchAutoCastRing(-1, 0);
+				TouchAutoCastButton = -1;
 			}
 			if (TouchLongFired) {
 				if (!TouchChain) {
@@ -1291,6 +1309,10 @@ static void HandleFingerEvent(const SDL_Event &event)
 			TouchPair      = false;
 			TouchAddDrag   = false;
 			TouchChain     = false;
+			if (TouchAutoCastButton >= 0) {
+				UiTouchAutoCastRing(-1, 0);
+				TouchAutoCastButton = -1;
+			}
 			// IG-010 / HUD-029: the finger is gone. Three frame ends from here the motion pushed
 			// above and a tap's click (pushed at the end of this frame, handled in the next one)
 			// have both been taken; then the hover is dropped (PollTouchHoverEnd).
@@ -1340,6 +1362,24 @@ static void PollTouchWaypoint()
 static void PollTouchLongPress()
 {
 	if (!TouchActive || TouchDragging || TwoFingerActive) {
+		return;
+	}
+	if (TouchAutoCastButton >= 0) {
+		// QOL-AUTOCAST 102.9: past the hold threshold the ring fills; full = switch. No right click is
+		// sent and the release sends no tap: an early release has only shown the tooltip.
+		const Uint32 held = SDL_GetTicks() - TouchDownTicks;
+		if (held < TOUCH_LONGPRESS_MS || TouchAutoCastFired) {
+			return;
+		}
+		TouchLongFired = true;
+		if (held >= TOUCH_AUTOCAST_MS) {
+			TouchAutoCastFired = true;
+			UiTouchAutoCastRing(-1, 0);
+			UiTouchAutoCastFire(TouchAutoCastButton);
+		} else {
+			UiTouchAutoCastRing(TouchAutoCastButton, static_cast<int>((held - TOUCH_LONGPRESS_MS) * 1000
+			                                                          / (TOUCH_AUTOCAST_MS - TOUCH_LONGPRESS_MS)));
+		}
 		return;
 	}
 	if (TouchLongFired) {

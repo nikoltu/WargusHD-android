@@ -715,6 +715,18 @@ static int CclUnit(lua_State *l)
 				unit->SpellCoolDownTimers[k] = LuaToNumber(l, -1, k + 1);
 			}
 			lua_pop(l, 1);
+		} else if (value == "autocast-cooldown") {
+			// QOL-AUTOCAST timers (written only while one runs)
+			lua_rawgeti(l, 2, j + 1);
+			if (!lua_istable(l, -1)) {
+				LuaError(l, "incorrect argument");
+			}
+			unit->AutoCastCoolDownTimers.assign(SpellTypeTable.size(), 0);
+			const size_t timers = std::min<size_t>(lua_rawlen(l, -1), SpellTypeTable.size());
+			for (size_t k = 0; k < timers; ++k) {
+				unit->AutoCastCoolDownTimers[k] = LuaToNumber(l, -1, k + 1);
+			}
+			lua_pop(l, 1);
 		} else if (value == "ShadowFly") {
 			WarnLegacySaveField("ShadowFly");
 		} else {

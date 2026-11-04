@@ -58,6 +58,7 @@
 #include "pathfinder.h"
 #include "player.h"
 #include "pud.h"
+#include "qol_autocast.h"
 #include "script.h"
 #include "settings.h"
 #include "sound.h"
@@ -472,6 +473,7 @@ void CUnit::Init()
 	CriticalOrder = nullptr;
 	AutoCastSpell.clear();
 	SpellCoolDownTimers.clear();
+	AutoCastCoolDownTimers.clear();
 	Goal = nullptr;
 }
 
@@ -661,6 +663,7 @@ void CUnit::Init(const CUnitType &type)
 	if (!type.CanCastSpell.empty()) {
 		AutoCastSpell.resize(SpellTypeTable.size());
 		SpellCoolDownTimers.resize(SpellTypeTable.size());
+		AutoCastCoolDownTimers.resize(SpellTypeTable.size());
 		if (!Type->AutoCastActive.empty()) {
 			AutoCastSpell = Type->AutoCastActive;
 		}
@@ -795,6 +798,10 @@ void CUnit::AssignToPlayer(CPlayer &player)
 	if (!SaveGameLoading) {
 		if (UnitTypeVar.GetNumberVariable()) {
 			Variable = Stats->Variables;
+		}
+		// QOL-AUTOCAST: a person's new caster starts with Healing / Raise Dead on (QoL mod only)
+		if (!AutoCastSpell.empty()) {
+			QolAutoCastInitUnit(*this);
 		}
 	}
 }

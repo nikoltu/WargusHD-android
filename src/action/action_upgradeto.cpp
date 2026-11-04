@@ -42,6 +42,7 @@
 #include "iolib.h"
 #include "map.h"
 #include "player.h"
+#include "qol_autocast.h"
 #include "script.h"
 #include "spells.h"
 #include "translate.h"
@@ -172,6 +173,8 @@ static int TransformUnitIntoType(CUnit &unit, const CUnitType &newtype)
 	if (!newtype.CanCastSpell.empty() && unit.AutoCastSpell.empty()) {
 		unit.AutoCastSpell.resize(SpellTypeTable.size());
 		unit.SpellCoolDownTimers.resize(SpellTypeTable.size());
+		unit.AutoCastCoolDownTimers.resize(SpellTypeTable.size());
+		QolAutoCastInitUnit(unit); // QOL-AUTOCAST: a Paladin's Healing starts on (QoL mod only)
 	}
 
 	UpdateForNewUnit(unit, 1);

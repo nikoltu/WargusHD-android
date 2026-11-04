@@ -546,7 +546,9 @@ bool CUnitType::CheckUserBoolFlags(const std::vector<ECondition> &BoolFlags) con
 	if (BoolFlags.empty()) {
 		return true;
 	}
-	for (unsigned int i = 0; i < UnitTypeVar.GetNumberBoolFlag(); ++i) { // User defined flags
+	// SPELL-VAR-BOUNDS: a condition parsed before later DefineBoolFlags has fewer entries; the rest are Ignore.
+	const size_t flagCount = std::min<size_t>(UnitTypeVar.GetNumberBoolFlag(), BoolFlags.size());
+	for (size_t i = 0; i < flagCount; ++i) { // User defined flags
 		if (BoolFlags[i] != ECondition::Ignore
 		    && ((BoolFlags[i] == ECondition::ShouldBeTrue) ^ (this->BoolFlag[i].value))) {
 			return false;

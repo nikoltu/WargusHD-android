@@ -45,6 +45,7 @@
 #include "map.h"
 #include "missile.h"
 #include "player.h"
+#include "qol_autocast.h"
 #include "script.h"
 #include "settings.h"
 #include "spells.h"
@@ -264,7 +265,8 @@ bool AutoCast(CUnit &unit)
 	if (CheckInvalidAutoCastVectors(unit)) {
 		WarnInvalidAutoCastVectors(unit, "AutoCast");
 	}
-	if (!wc2ai::UnitMayAutoCast(unit.Player->Type == PlayerTypes::PlayerPerson)) {
+	const bool personOwned = unit.Player->Type == PlayerTypes::PlayerPerson;
+	if (!wc2ai::UnitMayAutoCast(personOwned) && !QolAutoCastOn()) {
 		return false;
 	}
 	if (!unit.Type->CanCastSpell.empty() && !unit.AutoCastSpell.empty() && !unit.Removed) { // Removed units can't cast any spells, from bunker)
@@ -273,6 +275,7 @@ bool AutoCast(CUnit &unit)
 			if (unit.AutoCastSpell[i]
 				&& unit.Type->CanCastSpell[i]
 				&& (SpellTypeTable[i]->AutoCast || SpellTypeTable[i]->AICast)
+				&& QolMayAutoCast(personOwned, *SpellTypeTable[i])
 				&& AutoCastSpell(unit, *SpellTypeTable[i])) {
 				return true;
 			}
@@ -388,7 +391,8 @@ bool COrder_Still::AutoCastStand(CUnit &unit)
 	if (CheckInvalidAutoCastVectors(unit)) {
 		WarnInvalidAutoCastVectors(unit, "AutoCastStand");
 	}
-	if (!wc2ai::UnitMayAutoCast(unit.Player->Type == PlayerTypes::PlayerPerson)) {
+	const bool personOwned = unit.Player->Type == PlayerTypes::PlayerPerson;
+	if (!wc2ai::UnitMayAutoCast(personOwned) && !QolAutoCastOn()) {
 		return false;
 	}
 	if (!unit.Type->CanCastSpell.empty() && !unit.AutoCastSpell.empty() && !unit.Removed) { // Removed units can't cast any spells, from bunker)
@@ -397,6 +401,7 @@ bool COrder_Still::AutoCastStand(CUnit &unit)
 			if (unit.AutoCastSpell[i]
 				&& unit.Type->CanCastSpell[i]
 				&& (SpellTypeTable[i]->AutoCast || SpellTypeTable[i]->AICast)
+				&& QolMayAutoCast(personOwned, *SpellTypeTable[i])
 				&& AutoCastSpell(unit, *SpellTypeTable[i])) {
 				return true;
 			}

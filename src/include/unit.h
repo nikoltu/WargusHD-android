@@ -481,6 +481,7 @@ public:
 
 	std::vector<bool> AutoCastSpell;      /// spells to auto cast
 	std::vector<int> SpellCoolDownTimers; /// how much time unit need to wait before spell will be ready
+	std::vector<int> AutoCastCoolDownTimers; /// QOL-AUTOCAST: cycles until the next autocast of a spell (QoL mod only)
 
 	CUnit *Goal = nullptr; /// Generic/Teleporter goal pointer
 };

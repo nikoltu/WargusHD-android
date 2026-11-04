@@ -306,6 +306,8 @@ set(spell_SRCS
 	src/spell/spell_spawnportal.cpp
 	src/spell/spell_summon.cpp
 	src/spell/spell_teleport.cpp
+	src/spell/qol_autocast.cpp
+	src/ui/qol_autocast_draw.cpp
 	src/spell/spells.cpp
 )
 source_group(spell FILES ${spell_SRCS})
@@ -565,6 +567,7 @@ set(stratagus_generic_HDRS
 	src/include/settings.h
 	src/include/sound.h
 	src/include/sound_server.h
+	src/include/qol_autocast.h
 	src/include/spells.h
 	src/include/stratagus.h
 	src/include/tile.h
@@ -627,6 +630,7 @@ set(stratagus_tests_SRCS
 	tests/stratagus/test_slot_bounds.cpp
 	tests/stratagus/test_missile_fire.cpp
 	tests/stratagus/test_mods.cpp
+	tests/stratagus/test_qol_autocast.cpp
 	tests/stratagus/test_palette_cycle.cpp
 	tests/stratagus/test_water_anim.cpp
 	tests/stratagus/test_pathfinder.cpp

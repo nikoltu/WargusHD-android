@@ -339,6 +339,15 @@ extern bool UiTouchGroupStore(int group);
 /// TOUCH-R1: draw the strip (in-game HUD pass)
 extern void DrawTouchGroupStrip();
 
+/// QOL-AUTOCAST: command button under a screen point whose hold may switch autocast, -1 if none (botpanel.cpp)
+extern int UiTouchAutoCastButtonAt(const PixelPos &screenPos);
+/// QOL-AUTOCAST: the hold ring to draw: button (-1 = none) and progress 0..1000
+extern void UiTouchAutoCastRing(int button, int progress);
+/// QOL-AUTOCAST: the ring's progress on a button, -1 if the ring is not on it
+extern int UiTouchAutoCastRingProgress(int button);
+/// QOL-AUTOCAST: the ring is full - switch autocast for the selected holders and vibrate
+extern void UiTouchAutoCastFire(int button);
+
 /// Update KeyModifiers if a key is pressed
 extern bool HandleKeyModifiersDown(unsigned keycode, unsigned keychar);
 /// Update KeyModifiers if a key is released

@@ -45,6 +45,7 @@
 #include "map.h"
 #include "pathfinder.h"
 #include "player.h"
+#include "qol_autocast.h"
 #include "spells.h"
 #include "translate.h"
 #include "upgrade.h"
@@ -959,8 +960,11 @@ void CommandAutoSpellCast(CUnit &unit, int spellid, int on)
 		           unit.AutoCastSpell.size());
 		return;
 	}
-	if (on && !wc2ai::UnitMayAutoCast(unit.Player->Type == PlayerTypes::PlayerPerson)) {
-		return; // a person's unit has no autocast (DECODE_B11_ROUND2 4)
+	const bool personOwned = unit.Player->Type == PlayerTypes::PlayerPerson;
+	if (on && !wc2ai::UnitMayAutoCast(personOwned)
+	    && (static_cast<size_t>(spellid) >= SpellTypeTable.size()
+	        || !QolMayAutoCast(personOwned, *SpellTypeTable[spellid]))) {
+		return; // a person's unit has no autocast (DECODE_B11_ROUND2 4) unless the QoL mod allows the spell
 	}
 	unit.AutoCastSpell[spellid] = on;
 }
