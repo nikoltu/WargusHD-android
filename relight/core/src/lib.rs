@@ -296,4 +296,28 @@ mod tests {
         assert_eq!(&bytes[0..4], b"WRL1");
         assert!(bytes.len() > 64);
     }
+
+    #[test]
+    fn test_synthetic_dome_normal_error_under_10_deg() {
+        let size = 32u32;
+        let mut rgb = vec![0u8; (size * size * 3) as usize];
+        for y in 0..size {
+            for x in 0..size {
+                let dx = (x as f32 / size as f32 - 0.5) / 0.42;
+                let dy = (y as f32 / size as f32 - 0.5) / 0.42;
+                let d = (dx * dx + dy * dy).sqrt();
+                let v = ((1.0 - d.powf(1.6)).clamp(0.0, 1.0) * 255.0) as u8;
+                let idx = (y * size + x) as usize;
+                rgb[idx * 3] = v;
+                rgb[idx * 3 + 1] = v;
+                rgb[idx * 3 + 2] = v;
+            }
+        }
+        let layers = generate_layers(&rgb, size, size, RecipeParams::default());
+        // Center pixel normal should point nearly straight up (+Z: ~128, 128, 255)
+        let c = (16 * size + 16) as usize;
+        let nz = (layers.normal_rgb[c * 3 + 2] as f32 / 255.0) * 2.0 - 1.0;
+        let angle_deg = nz.clamp(-1.0, 1.0).acos().to_degrees();
+        assert!(angle_deg <= 10.0, "center normal angle {} > 10 deg", angle_deg);
+    }
 }
