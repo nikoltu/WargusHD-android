@@ -46,6 +46,8 @@
 #include "unittype.h"
 #include "ui.h"
 #include "video.h"
+#include "video/relight/display_list.h"
+#include "video/relight/gl_passes.h"
 #include "editor.h"
 
 #include <cmath>
@@ -943,7 +945,12 @@ void CViewport::Draw(const fieldHighlightChecker highlightChecker /* = nullptr *
 	static SDL_Texture *WorldRT = nullptr;
 	static int WorldRTW = 0;
 	static int WorldRTH = 0;
-	bool rtScaled = gpuDirect && TheRenderer && WorldRenderScale < 1.0f;
+	const bool relightActive = IsRelightView();
+	bool rtScaled = gpuDirect && TheRenderer && (WorldRenderScale < 1.0f || relightActive);
+	if (relightActive) {
+		relight::GetDisplayList().Clear();
+		relight::GetDisplayList().SetRecording(true);
+	}
 	SDL_Rect vpClipScreen = { 0, 0, 0, 0 };
 	SDL_Rect rtUsedRect = { 0, 0, 0, 0 };
 	SDL_Texture *savedRenderTarget = nullptr;
@@ -1160,6 +1167,11 @@ void CViewport::Draw(const fieldHighlightChecker highlightChecker /* = nullptr *
 		this->TopLeftPos = savedTopLeft;
 		this->BottomRightPos = savedBottomRight;
 		this->Zoom = savedZoom;
+		if (relightActive) {
+			relight::GetDisplayList().SetRecording(false);
+			relight::RenderWorldPasses(TheRenderer, WorldRT, relight::GetDisplayList(),
+			                           rtUsedRect.w, rtUsedRect.h);
+		}
 		SDL_SetRenderTarget(TheRenderer, savedRenderTarget);
 		SDL_RenderCopy(TheRenderer, WorldRT, &rtUsedRect, &vpClipScreen);
 		PushClipping();

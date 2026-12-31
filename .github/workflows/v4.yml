@@ -1,0 +1,21 @@
+name: WargusHD v4 Relight Checks
+
+on:
+  push:
+    branches:
+      - "v4"
+      - "v4-*"
+  pull_request:
+    branches:
+      - "v4"
+
+jobs:
+  relight-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test relight_core
+        run: cargo test --manifest-path relight/core/Cargo.toml
+      - name: Check relight_android
+        run: cargo check --manifest-path relight/android/Cargo.toml

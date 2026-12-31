@@ -144,6 +144,9 @@ public class PrepActivity extends Activity {
             }
         });
         final int[] art = Provision.countInterfaceArt(this);
+        if (written >= 0 && RelightPrep.isAvailable()) {
+            android.util.Log.i("WargusHD", "RelightPrep core v" + RelightPrep.nativeCoreVersion() + " ready");
+        }
         android.util.Log.i("WargusHD", "LAUNCHER prepare done in "
             + (android.os.SystemClock.uptimeMillis() - began) + " ms (worker thread)");
         ui.post(new Runnable() {

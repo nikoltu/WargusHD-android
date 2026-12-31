@@ -376,6 +376,8 @@ set(video_SRCS
 	src/video/cursor.cpp
 	src/video/font.cpp
 	src/video/graphic.cpp
+	src/video/relight/gl_passes.cpp
+	src/video/relight/pack.cpp
 	src/video/hd_synth_graphics.cpp
 	src/video/linedraw.cpp
 	src/video/mng.cpp

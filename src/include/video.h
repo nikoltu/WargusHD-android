@@ -104,6 +104,16 @@ extern float GpuWorldDrawZoom;
 extern void SetClassicView(bool on);
 extern bool IsClassicView();
 
+enum class RenderView {
+	Remastered = 0,
+	Classic = 1,
+	Relight = 2
+};
+extern RenderView GetRenderView();
+extern void SetRenderView(RenderView view);
+extern bool IsRelightView();
+extern bool IsRelightAvailable();
+
 // SPRITE-SCALE-TRUE: native HD pixels per map tile. Every Remastered terrain frame is 216 x 216
 // (EVIDENCE-SST-001: Data/Art/hd/bgs/bgs_{Forest,Ice,Swamp,XSwamp}.json sourceSize), and the unit,
 // building and effect sheets are drawn at the same density (EVIDENCE-SST-002; captures M7-M12 of

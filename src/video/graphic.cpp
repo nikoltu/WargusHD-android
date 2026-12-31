@@ -34,6 +34,7 @@
 --  Includes
 ----------------------------------------------------------------------------*/
 #include "video.h"
+#include "video/relight/display_list.h"
 #include "json.h"
 
 #include "hd_synth_graphics.h"
@@ -106,6 +107,40 @@ void SetClassicView(bool on)
 bool IsClassicView()
 {
 	return ClassicView;
+}
+
+static RenderView CurrentRenderView = RenderView::Remastered;
+
+RenderView GetRenderView()
+{
+	if (ClassicView) {
+		return RenderView::Classic;
+	}
+	return CurrentRenderView;
+}
+
+void SetRenderView(RenderView view)
+{
+	if (view == RenderView::Classic) {
+		CurrentRenderView = RenderView::Remastered;
+		SetClassicView(true);
+		return;
+	}
+	CurrentRenderView = view;
+	if (ClassicView) {
+		SetClassicView(false);
+	}
+}
+
+bool IsRelightView()
+{
+	return !ClassicView && CurrentRenderView == RenderView::Relight;
+}
+
+bool IsRelightAvailable()
+{
+	// Enabled once .wrl packs and GL ES 3.0 passes are initialized.
+	return false;
 }
 
 // Upload an RGBA (paletteless) surface to a nearest-filtered, alpha-blended GPU texture. Returns
@@ -1386,6 +1421,16 @@ void CAtlasGraphic::DrawAtlasFrameClip(int frame, int anchorX, int anchorY) cons
 	const int dh = (GpuWorldDrawZoom == 1.0f) ? rec.sh : (int) std::lround(rec.sh * GpuWorldDrawZoom);
 	SDL_Rect src = {rec.sx, rec.sy, rec.sw, rec.sh};
 	SDL_Rect dst = {anchorX - rec.cw / 2 + rec.offx, anchorY - rec.ch / 2 + rec.offy, dw, dh};
+	if (relight::GetDisplayList().IsRecording()) {
+		relight::DisplayItem item;
+		item.frame_index = static_cast<uint32_t>(frame);
+		item.dst_x = dst.x;
+		item.dst_y = dst.y;
+		item.dst_w = dst.w;
+		item.dst_h = dst.h;
+		relight::GetDisplayList().Push(item);
+		return;
+	}
 	SDL_RenderCopy(TheRenderer, pages[rec.page], &src, &dst);
 }
 
@@ -1418,6 +1463,20 @@ void CAtlasGraphic::DrawAtlasFrameClipScaled(int frame, int dstX, int dstY, int 
 	                dstY + (int) std::lround(rec.offy * syScale),
 	                (int) std::lround(rec.sw * sxScale),
 	                (int) std::lround(rec.sh * syScale)};
+	if (relight::GetDisplayList().IsRecording()) {
+		relight::DisplayItem item;
+		item.frame_index = static_cast<uint32_t>(frame);
+		item.dst_x = dst.x;
+		item.dst_y = dst.y;
+		item.dst_w = dst.w;
+		item.dst_h = dst.h;
+		item.flip_x = flip;
+		item.tint_rgba = (static_cast<uint32_t>(r) << 24) |
+		                 (static_cast<uint32_t>(g) << 16) |
+		                 (static_cast<uint32_t>(b) << 8) | 0xFFu;
+		relight::GetDisplayList().Push(item);
+		return;
+	}
 	const bool tint = (r != 255 || g != 255 || b != 255);
 	if (tint) {
 		SDL_SetTextureColorMod(pages[rec.page], r, g, b);
@@ -1460,6 +1519,20 @@ void CAtlasGraphic::DrawAtlasFrameCentred(int frame, float cx, float cy, float s
 	}
 	SDL_Rect src = {rec.sx, rec.sy, rec.sw, rec.sh};
 	SDL_Rect dst = {x0, y0, x1 - x0, y1 - y0};
+	if (relight::GetDisplayList().IsRecording()) {
+		relight::DisplayItem item;
+		item.frame_index = static_cast<uint32_t>(frame);
+		item.dst_x = dst.x;
+		item.dst_y = dst.y;
+		item.dst_w = dst.w;
+		item.dst_h = dst.h;
+		item.flip_x = flip;
+		item.tint_rgba = (static_cast<uint32_t>(r) << 24) |
+		                 (static_cast<uint32_t>(g) << 16) |
+		                 (static_cast<uint32_t>(b) << 8) | 0xFFu;
+		relight::GetDisplayList().Push(item);
+		return;
+	}
 	const bool tint = (r != 255 || g != 255 || b != 255);
 	if (tint) {
 		SDL_SetTextureColorMod(pages[rec.page], r, g, b);

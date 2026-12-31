@@ -1,0 +1,76 @@
+{
+  "description": "24-hour Time-of-Day lighting keyframes for Warcraft II 2.5D winter renderer. Interpolate linearly (lerp) between adjacent keyframes based on game clock hour [0..24].",
+  "keyframes": [
+    {
+      "name": "Naktis",
+      "hour": 0.0,
+      "sunDir": [0.45, -0.55, 0.65],
+      "sunColor": [0.22, 0.32, 0.58],
+      "ambientColor": [0.09, 0.13, 0.25],
+      "shadowTint": [0.45, 0.55, 0.85],
+      "shadowColor": [0.06, 0.10, 0.22],
+      "shadowOpacity": 0.52,
+      "emissiveStrength": 1.45
+    },
+    {
+      "name": "Rytas",
+      "hour": 7.5,
+      "sunDir": [0.80, -0.35, 0.42],
+      "sunColor": [1.10, 0.80, 0.60],
+      "ambientColor": [0.28, 0.35, 0.50],
+      "shadowTint": [0.68, 0.76, 0.96],
+      "shadowColor": [0.16, 0.22, 0.38],
+      "shadowOpacity": 0.62,
+      "emissiveStrength": 0.42
+    },
+    {
+      "name": "Diena",
+      "hour": 13.0,
+      "sunDir": [-0.55, -0.45, 0.78],
+      "sunColor": [1.04, 1.04, 1.00],
+      "ambientColor": [0.36, 0.42, 0.52],
+      "shadowTint": [0.74, 0.82, 0.98],
+      "shadowColor": [0.20, 0.28, 0.46],
+      "shadowOpacity": 0.55,
+      "emissiveStrength": 0.15
+    },
+    {
+      "name": "Vakaras",
+      "hour": 19.5,
+      "sunDir": [-0.88, 0.18, 0.28],
+      "sunColor": [1.22, 0.54, 0.22],
+      "ambientColor": [0.22, 0.20, 0.38],
+      "shadowTint": [0.58, 0.52, 0.84],
+      "shadowColor": [0.14, 0.12, 0.30],
+      "shadowOpacity": 0.72,
+      "emissiveStrength": 0.85
+    },
+    {
+      "name": "Naktis (wrap)",
+      "hour": 24.0,
+      "sunDir": [0.45, -0.55, 0.65],
+      "sunColor": [0.22, 0.32, 0.58],
+      "ambientColor": [0.09, 0.13, 0.25],
+      "shadowTint": [0.45, 0.55, 0.85],
+      "shadowColor": [0.06, 0.10, 0.22],
+      "shadowOpacity": 0.52,
+      "emissiveStrength": 1.45
+    }
+  ],
+  "exampleBuildingPointLights": {
+    "orc_great_hall": [
+      {
+        "label": "hearth_fire",
+        "pos_uv_h": [0.48, 0.47, 0.18],
+        "color": [1.0, 0.48, 0.10],
+        "radius": 0.28
+      },
+      {
+        "label": "green_lantern",
+        "pos_uv_h": [0.25, 0.29, 0.24],
+        "color": [0.15, 0.95, 0.35],
+        "radius": 0.14
+      }
+    ]
+  }
+}

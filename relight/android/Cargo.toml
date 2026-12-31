@@ -1,0 +1,12 @@
+[package]
+name = "relight_android"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+
+[lib]
+name = "relight"
+crate-type = ["cdylib"]
+
+[dependencies]
+relight_core = { path = "../core" }

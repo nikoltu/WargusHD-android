@@ -568,7 +568,23 @@ bool RequestClassicView(bool on)
 
 void UiToggleClassicView()
 {
-	RequestClassicView(!IsClassicView());
+	if (BigMapMode) {
+		ErrorPrint("RenderView: not switched in the big map mode\n");
+		return;
+	}
+	const RenderView cur = GetRenderView();
+	if (cur == RenderView::Remastered) {
+		if (!RequestClassicView(true) && IsRelightAvailable()) {
+			SetRenderView(RenderView::Relight);
+		}
+	} else if (cur == RenderView::Classic) {
+		RequestClassicView(false);
+		if (IsRelightAvailable()) {
+			SetRenderView(RenderView::Relight);
+		}
+	} else {
+		SetRenderView(RenderView::Remastered);
+	}
 }
 
 static SDL_Rect ClassicScreenRect(const hdatlas::ClassicScreen &box, const classichud::Rect &r)
